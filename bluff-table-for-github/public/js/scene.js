@@ -1,3 +1,4 @@
+
 // Bluff Table — 3D saloon scene. Everything is procedural: no external models,
 // images or audio files. The HUD is plain DOM layered above this canvas.
 import * as THREE from '/vendor/three/three.module.js';
@@ -1027,6 +1028,26 @@ export function createScene(canvas, options = {}) {
   }
 
   // =============================================================== LAYOUT
+  // The hand is parented to the camera, so it must also be NEARER to the eye
+  // than the table's front rim: the rim's nearest point is only ~1.1–1.2 units
+  // from the wide seat camera, and anything farther in depth gets painted over
+  // (the rail used to swallow the bottom of the cards, rank labels included).
+  // `z0` is the distance the pose was authored at; moving the hand to `z` and
+  // multiplying its height and scale by |z|/z0 keeps its size and position on
+  // screen identical — only the depth order changes. The hand light rides
+  // along so the cards stay lit the same way.
+  const handLightRest = handLight.position.clone();
+  function placeHand(y, z, scale, z0) {
+    const k = Math.abs(z) / z0;
+    handGroup.position.set(0, y * k, z);
+    handGroup.scale.setScalar(scale * k);
+    handLight.position.set(
+      0,
+      handGroup.position.y + (handLightRest.y - y) * k,
+      z + (handLightRest.z + z0) * k,
+    );
+  }
+
   function applyLayout() {
     const w = window.innerWidth;
     const h = window.innerHeight;
@@ -1043,8 +1064,8 @@ export function createScene(canvas, options = {}) {
       baseLook.set(0, 0.95, -0.7);
       seats = SEATS_PORTRAIT;
       tightHand = true;
-      handGroup.position.set(0, -0.5, -2.3);
-      handGroup.scale.setScalar(0.98);
+      // Portrait camera is far enough back (z 5.45) that the hand clears the rim already.
+      placeHand(-0.5, -2.3, 0.98, 2.3);
       specCamPos.set(0, 5.0, 4.0);
       specLook.set(0, 0.8, -0.5);
     } else if (aspect < 1.36) {
@@ -1054,8 +1075,8 @@ export function createScene(canvas, options = {}) {
       baseLook.set(0, 1.02, -0.55);
       seats = SEATS_MID;
       tightHand = aspect < 1.3;
-      handGroup.position.set(0, -0.37, -1.95);
-      handGroup.scale.setScalar(THREE.MathUtils.clamp(aspect * 0.76, 0.78, 1.0));
+      // Authored at z -1.95; held at -1.15 so the rim (≥1.6 away here) stays behind it.
+      placeHand(-0.37, -1.15, THREE.MathUtils.clamp(aspect * 0.76, 0.78, 1.0), 1.95);
       specCamPos.set(0, 4.05, 3.05);
       specLook.set(0, 0.84, -0.3);
     } else if (aspect < 1.6) {
@@ -1064,8 +1085,8 @@ export function createScene(canvas, options = {}) {
       baseCamPos.set(0, 1.86, 3.46);
       baseLook.set(0, 1.05, -0.48);
       seats = SEATS_DESKTOP;
-      handGroup.position.set(0, -0.33, -1.8);
-      handGroup.scale.setScalar(THREE.MathUtils.clamp(aspect / 1.75, 0.82, 0.95));
+      // Authored at z -1.8; held at -1.1 so the rim (≥1.6 away here) stays behind it.
+      placeHand(-0.33, -1.1, THREE.MathUtils.clamp(aspect / 1.75, 0.82, 0.95), 1.8);
       specCamPos.set(0, 3.5, 2.6);
       specLook.set(0, 0.85, -0.28);
     } else {
@@ -1073,8 +1094,9 @@ export function createScene(canvas, options = {}) {
       baseCamPos.set(0, 1.62, 2.88);
       baseLook.set(0, 1.07, -0.42);
       seats = SEATS_DESKTOP;
-      handGroup.position.set(0, -0.325, -1.72);
-      handGroup.scale.setScalar(THREE.MathUtils.clamp(aspect / 1.72, 0.92, 1.06));
+      // Authored at z -1.72; held at -0.92 — the front rim is only ~1.1–1.2 away
+      // from this camera (z 2.88), so the hand has to sit closer than that.
+      placeHand(-0.325, -0.92, THREE.MathUtils.clamp(aspect / 1.72, 0.92, 1.06), 1.72);
       specCamPos.set(0, 3.25, 2.35);
       specLook.set(0, 0.86, -0.28);
     }
