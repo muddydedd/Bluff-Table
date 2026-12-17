@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#120b08">
+  <meta name="description" content="Bluff Table — a 2-to-4 player game of nerve, luck and barefaced lies in a smoky back-room bar. One bullet, five blanks, zero trustworthy faces.">
+  <title>Bluff Table — 2 to 4 players, one bullet each, zero trustworthy faces</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2318100c'/%3E%3Cpath d='M10 40l5-22 11 11L32 12l6 17 11-11 5 22z' fill='%23f2b24a' stroke='%235a3210' stroke-width='3' stroke-linejoin='round'/%3E%3Crect x='10' y='42' width='44' height='10' rx='3' fill='%23f2b24a' stroke='%235a3210' stroke-width='3'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="preload" href="fonts/rye.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/special-elite.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/bebas-neue.woff2" as="font" type="font/woff2" crossorigin>
+</head>
+<body>
+<div id="app">
+  <canvas id="stage" aria-label="A smoky back-room bar with a green felt card table and a few peculiar regulars."></canvas>
+  <div class="fx fx-vignette" aria-hidden="true"></div>
+  <div class="fx fx-grain" aria-hidden="true"></div>
+
+  <!-- ============================================================ IN-GAME HUD -->
+  <header id="hudTop" class="hud-top hidden">
+    <div class="hud-left">
+      <div class="brand-mini"><span class="brand-mark">✦</span><span class="brand-word">Bluff Table</span></div>
+      <div id="youChip" class="you-chip" title="You"></div>
+    </div>
+
+    <div class="target-wrap">
+      <div id="targetPlaque" class="target-plaque">
+        <canvas id="targetEmblem" class="plaque-emblem" width="64" height="64" aria-hidden="true"></canvas>
+        <div class="plaque-copy">
+          <div id="roundLabel" class="plaque-round">ROUND 1 · TABLE TYPE</div>
+          <div id="targetName" class="plaque-target">King</div>
+        </div>
+        <div class="plaque-timer">
+          <div class="timer-text"><span id="timerLabel">TIME</span><strong id="timerValue">0:30</strong></div>
+          <div class="timer-track"><div id="timerFill" class="timer-fill"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-right">
+      <button id="soundBtn" class="icon-btn" type="button" title="Sound on or off" aria-label="Toggle sound" aria-pressed="true">♪</button>
+      <button id="rulesBtn" class="icon-btn" type="button" title="How to play" aria-label="How to play">?</button>
+      <button id="leaveBtn" class="text-btn danger" type="button" title="Leave the table">LEAVE</button>
+    </div>
+  </header>
+
+  <aside id="tableTalk" class="table-talk hidden" aria-label="Table talk">
+    <div class="talk-head"><span>TABLE TALK</span><span class="talk-live">● LIVE</span></div>
+    <ul id="logList" class="talk-list"></ul>
+    <div class="emote-row" id="emoteRow" aria-label="Send a reaction"></div>
+  </aside>
+
+  <div id="plates" class="plates" aria-live="off"></div>
+
+  <div id="hint" class="hint hidden" role="status" aria-live="polite"></div>
+
+  <!-- Shown to players who are out: they watch the rest from above the table -->
+  <div id="spectateTag" class="spectate-tag hidden" role="status" aria-live="polite">
+    <div class="spectate-label"><span class="eye" aria-hidden="true">◉</span><span>SPECTATING · ABOVE THE TABLE</span></div>
+    <div id="spectateHint" class="spectate-hint"></div>
+  </div>
+
+  <button id="callBtn" class="btn btn-call hidden" type="button">
+    <span class="btn-kicker">CALL THE LIE</span>
+    <span class="btn-main">LIAR!</span>
+  </button>
+
+  <button id="playBtn" class="btn btn-play hidden" type="button">
+    <span class="btn-kicker" id="playBtnKicker">CLAIM THE TABLE TYPE</span>
+    <span class="btn-main" id="playBtnMain">PLAY 1–3</span>
+  </button>
+
+  <section id="revealBanner" class="reveal-banner hidden" aria-live="assertive">
+    <div class="reveal-stamp" id="revealStamp">REVEALED</div>
+    <div class="reveal-title" id="revealTitle">CAUGHT IN A LIE!</div>
+    <div class="reveal-line" id="revealLine"></div>
+    <div class="reveal-next" id="revealNext">Shuffling up…</div>
+  </section>
+
+  <!-- Verdict screen shown to the player facing the revolver after a LIAR call -->
+  <section id="caughtScreen" class="caught-screen hidden" aria-live="assertive">
+    <div class="caught-card">
+      <div class="caught-stamp" id="caughtStamp">CAUGHT IN A LIE</div>
+      <h2 class="caught-title" id="caughtTitle">CAUGHT!</h2>
+      <p class="caught-line" id="caughtLine"></p>
+      <div class="caught-revolver" id="caughtRoulette"></div>
+      <div class="caught-lifelines">
+        <div class="caught-lifelines-label">CHAMBERS LEFT</div>
+        <div class="caught-hearts" id="caughtChambers" aria-hidden="true"></div>
+        <div class="caught-lifelines-text" id="caughtLifelines"></div>
+      </div>
+      <div class="caught-next" id="caughtNext">Next round in 5…</div>
+    </div>
+  </section>
+
+  <!-- ============================================================== START -->
+  <section id="startScreen" class="screen start-screen">
+    <div class="start-card">
+      <div class="logo-lockup">
+        <div class="logo-kicker">A GAME OF NERVE, LUCK &amp; BAREFACED LIES</div>
+        <h1 class="logo">Bluff <span>Table</span></h1>
+        <p class="tagline">Two to four chairs. Twenty cards. One bullet each. One of you is lying — probably all of you.</p>
+      </div>
+
+      <div class="field">
+        <label for="nameInput">WHAT DO THEY CALL YOU?</label>
+        <input id="nameInput" type="text" maxlength="14" placeholder="e.g. Dusty" autocomplete="off" autocapitalize="words" spellcheck="false">
+      </div>
+
+      <div class="field">
+        <span class="label" id="avatarLabel">PICK YOUR REGULAR</span>
+        <div id="avatarPicker" class="avatar-picker" role="radiogroup" aria-labelledby="avatarLabel"></div>
+      </div>
+
+      <button id="quickBtn" class="btn btn-gold btn-xl btn-block" type="button">
+        <span class="btn-kicker">QUICK MATCH · PLAY WITH STRANGERS</span>
+        <span class="btn-main">FIND ME A TABLE</span>
+      </button>
+      <p class="mode-note">We seat you with the next players who click, up to four chairs. If the room stays quiet for <span id="quickWaitNote">12</span> seconds, bots take any empty chairs so the cards always get dealt.</p>
+
+      <div class="or-divider"><span>or play with friends</span></div>
+
+      <button id="createBtn" class="btn btn-outline btn-block" type="button">
+        <span class="btn-kicker">PRIVATE ROOM · INVITE 1–3 FRIENDS WITH A CODE</span>
+        <span class="btn-main">OPEN A ROOM</span>
+      </button>
+
+      <form id="joinForm" class="join-row" autocomplete="off">
+        <input id="codeInput" type="text" maxlength="4" placeholder="CODE" aria-label="Four-letter room code" autocapitalize="characters" spellcheck="false">
+        <button class="btn btn-ghost" type="submit">JOIN A ROOM</button>
+      </form>
+
+      <p class="fineprint">Private rooms seat two to four players and only fill with bots if the host seats them. Works on phones and computers.</p>
+    </div>
+    <footer class="start-foot">2–4 PLAYERS · 20 CARDS · 6 CHAMBERS, 1 BULLET · 30s TURNS · ORIGINAL CHARACTERS &amp; BAR</footer>
+  </section>
+
+  <!-- ========================================================= QUICK MATCH -->
+  <div id="quickModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="quickTitle">
+    <div class="modal-card quick-card">
+      <div class="logo-kicker">QUICK MATCH · STRANGERS' TABLE</div>
+      <h2 id="quickTitle">Finding strangers…</h2>
+      <div id="quickSlots" class="quick-slots" aria-hidden="true"></div>
+      <p id="quickStatus" class="quick-status" role="status" aria-live="polite">Taking a seat…</p>
+      <div class="quick-track"><div id="quickFill" class="quick-fill"></div></div>
+      <p class="quick-note" id="quickNote">Seats stay open for a few seconds. If the room stays quiet, bots take the empty chairs and the cards are dealt.</p>
+      <button id="quickCancel" class="btn btn-ghost" type="button">CANCEL</button>
+    </div>
+  </div>
+
+  <!-- ============================================================== LOBBY -->
+  <section id="lobbyScreen" class="screen lobby-screen hidden">
+    <div class="lobby-card">
+      <div class="lobby-head">
+        <div>
+          <div class="logo-kicker">YOUR TABLE CODE</div>
+          <div class="code-row">
+            <span id="lobbyCode" class="room-code">ABCD</span>
+            <button id="copyBtn" class="text-btn" type="button">COPY</button>
+          </div>
+        </div>
+        <div class="lobby-status" id="lobbyStatus">0 of 4 seated</div>
+      </div>
+
+      <div id="lobbySeats" class="lobby-seats"></div>
+
+      <div class="lobby-actions">
+        <button id="lobbyStartBtn" class="btn btn-gold btn-xl" type="button">
+          <span class="btn-kicker" id="lobbyStartKicker">TWO TO FOUR SEATS, THEN WE DEAL</span>
+          <span class="btn-main" id="lobbyStartMain">DEAL THE CARDS</span>
+        </button>
+        <button id="lobbyLeaveBtn" class="btn btn-ghost" type="button">LEAVE</button>
+      </div>
+      <p class="fineprint" id="lobbyHint">Bluff Table seats two to four players. Share the code with friends, or let the host fill empty chairs with bots. You can deal as soon as two players are seated.</p>
+    </div>
+  </section>
+
+  <!-- =========================================================== GAME OVER -->
+  <section id="gameOver" class="screen over-screen hidden">
+    <div class="over-card">
+      <div class="logo-kicker" id="overKicker">LAST ONE STANDING</div>
+      <div class="over-winner">
+        <span id="overAvatar" class="over-avatar">🐻</span>
+        <div>
+          <h2 id="overName">Bram</h2>
+          <p id="overLine" class="over-line">Is the last one standing. The table is theirs.</p>
+        </div>
+      </div>
+      <div id="overStandings" class="standings"></div>
+      <div class="over-actions">
+        <button id="rematchBtn" class="btn btn-gold btn-xl" type="button">
+          <span class="btn-kicker">FRESH CARDS, SAME ROGUES</span>
+          <span class="btn-main">REOPEN THE TABLE</span>
+        </button>
+        <p id="rematchWait" class="fineprint hidden">Waiting for the host to reopen the table…</p>
+        <button id="overLeaveBtn" class="btn btn-ghost" type="button">LEAVE TABLE</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================== MODALS -->
+  <div id="rulesModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+    <div class="modal-card">
+      <button class="modal-close" id="rulesClose" type="button" aria-label="Close rules">×</button>
+      <div class="logo-kicker">THE HOUSE RULES</div>
+      <h2 id="rulesTitle">How to lie</h2>
+      <ul class="rules-list">
+        <li><b>Two to four players, 20 cards.</b> Six Kings, six Queens, six Aces and two Jokers. Seats are shuffled at random, and a random player takes the first turn of round one.</li>
+        <li><b>Every round has a table type.</b> The Table deck (one King, one Queen, one Ace) is shuffled and its top card revealed. That rank is the truth for the round; Jokers count as any rank.</li>
+        <li><b>On your turn: play or call.</b> Play 1–3 cards <i>face down</i> claiming they match the table type, or call “LIAR!” on the previous play. The first turn of a round must be a play.</li>
+        <li><b>A LIAR call flips the cards.</b> If any card is neither the table type nor a Joker, the accused was lying and takes the revolver. If the play was true, the caller does.</li>
+        <li><b>Russian roulette.</b> Everyone starts with a shuffled face-down revolver: one Death, five Blanks. Reveal the top card — a Blank is discarded and you survive; Death and you’re out of the game.</li>
+        <li><b>Empty hands and forced calls.</b> Players with no cards are skipped. If you’re the only player left holding cards, you <i>must</i> call LIAR on the previous play.</li>
+        <li><b>Next round.</b> With two or more players left, the Table and Liar decks are shuffled and five cards are dealt to everyone still in. The player caught lying starts the round — or the next player in turn order if they were eliminated.</li>
+        <li><b>Last one standing wins.</b></li>
+        <li><b>30-second turns.</b> On a timeout the server plays one random card for you (or makes the forced LIAR call). Two timeouts in a row and you’re AFK — out of the game. Walking out also takes you out; the table carries on without you.</li>
+      </ul>
+      <button class="btn btn-gold" id="rulesOk" type="button"><span class="btn-main">GOT IT</span></button>
+    </div>
+  </div>
+
+  <div id="toasts" class="toasts" aria-live="assertive"></div>
+
+  <div id="curtain" class="curtain" aria-hidden="true">
+    <div>
+      <div class="curtain-title">Bluff Table</div>
+      <div class="curtain-sub">Polishing the glasses &amp; shuffling the deck…</div>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
