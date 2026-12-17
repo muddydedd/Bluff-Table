@@ -11,7 +11,7 @@ services:
     environment:
       PORT: "3000"
       BLUFF_TURN_MS: "30000"       # turn timer
-      BLUFF_REVEAL_MS: "5000"      # reveal / verdict pause
+      BLUFF_REVEAL_MS: "20000"     # reveal / verdict pause (total, from result to next deal)
       BLUFF_QUICK_FILL_MS: "12000" # how long quick match waits for humans before bots fill
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]

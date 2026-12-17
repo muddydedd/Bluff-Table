@@ -129,6 +129,117 @@ test('serves the game page, health check and vendored three.js', async () => {
   }
 });
 
+test('search and social metadata are served: head tags, structured data, robots, sitemap, preview image', async () => {
+  const env = await boot();
+  try {
+    const html = await (await fetch(`${env.url}/`)).text();
+
+    // Title, description, canonical and social cards. The canonical origin follows
+    // the address the page was requested on (here http://127.0.0.1:<port>).
+    assert.match(html, /<title>[^<]*Bluff Table[^<]*Liar[^<]*<\/title>/);
+    assert.match(html, /<meta name="description" content="[^"]{80,}"/);
+    assert.ok(html.includes(`<link rel="canonical" href="${env.url}/">`), 'canonical points at the serving origin');
+    assert.match(html, /<meta property="og:title" content="[^"]+"/);
+    assert.ok(html.includes(`<meta property="og:image" content="${env.url}/og-image.png">`), 'og:image on the serving origin');
+    assert.match(html, /<meta name="twitter:card" content="summary_large_image">/);
+    assert.doesNotMatch(html, /noindex/);
+
+    // JSON-LD parses and describes a free 2–4 player game with a visible FAQ.
+    const block = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+    assert.ok(block, 'JSON-LD block present');
+    const graph = JSON.parse(block[1])['@graph'];
+    const game = graph.find((n) => [].concat(n['@type']).includes('VideoGame'));
+    assert.equal(game.name, 'Bluff Table');
+    assert.equal(game.offers.price, '0');
+    assert.equal(game.numberOfPlayers.minValue, 2);
+    assert.equal(game.numberOfPlayers.maxValue, 4);
+    const faq = graph.find((n) => n['@type'] === 'FAQPage');
+    assert.ok(faq.mainEntity.length >= 4, 'at least four FAQ entries');
+
+    // The same copy is readable in the page itself, not only in the JSON-LD.
+    assert.match(html, /<details id="about" class="about-card">/);
+    assert.match(html, /<h2>Bluff Table — a free online bluffing card game<\/h2>/);
+    for (const q of faq.mainEntity) {
+      assert.ok(html.includes(`<dt>${q.name}</dt>`), `FAQ question rendered on the page: ${q.name}`);
+    }
+
+    // robots.txt points crawlers at the sitemap; the sitemap lists the serving origin.
+    const robots = await fetch(`${env.url}/robots.txt`);
+    assert.equal(robots.status, 200);
+    const robotsTxt = await robots.text();
+    assert.ok(robotsTxt.includes(`Sitemap: ${env.url}/sitemap.xml`), 'robots.txt sitemap URL');
+    assert.doesNotMatch(robotsTxt, /^Disallow:\s*\/\s*$/m);
+    const sitemap = await fetch(`${env.url}/sitemap.xml`);
+    assert.equal(sitemap.status, 200);
+    assert.ok((await sitemap.text()).includes(`<loc>${env.url}/</loc>`), 'sitemap lists the serving origin');
+
+    // The preview image is a real 1200×630 PNG; the home-screen icon and manifest exist too.
+    const og = await fetch(`${env.url}/og-image.png`);
+    assert.equal(og.status, 200);
+    assert.match(og.headers.get('content-type'), /image\/png/);
+    const png = Buffer.from(await og.arrayBuffer());
+    assert.equal(png.readUInt32BE(0), 0x89504e47, 'PNG signature');
+    assert.equal(png.readUInt32BE(16), 1200, 'og-image width');
+    assert.equal(png.readUInt32BE(20), 630, 'og-image height');
+    assert.equal((await fetch(`${env.url}/apple-touch-icon.png`)).status, 200);
+    const manifest = await fetch(`${env.url}/site.webmanifest`);
+    assert.equal(manifest.status, 200);
+    assert.equal((await manifest.json()).name, 'Bluff Table');
+  } finally {
+    await env.close();
+  }
+});
+
+test('canonical, social and sitemap URLs follow the public address the game is served on', async () => {
+  const http = require('node:http');
+  const env = await boot();
+  try {
+    const get = (pathname, headers) => new Promise((resolve, reject) => {
+      const req = http.request({ host: '127.0.0.1', port: env.port, path: pathname, headers }, (res) => {
+        let body = '';
+        res.setEncoding('utf8');
+        res.on('data', (c) => { body += c; });
+        res.on('end', () => resolve({ status: res.statusCode, type: res.headers['content-type'] || '', body }));
+      });
+      req.on('error', reject);
+      req.end();
+    });
+    // A crawler arriving through a proxy / custom domain.
+    const proxied = { host: 'cards.example.com', 'x-forwarded-host': 'cards.example.com', 'x-forwarded-proto': 'https' };
+    const page = await get('/', proxied);
+    assert.equal(page.status, 200);
+    assert.match(page.type, /text\/html/);
+    assert.match(page.body, /<link rel="canonical" href="https:\/\/cards\.example\.com\/">/);
+    assert.match(page.body, /<meta property="og:image" content="https:\/\/cards\.example\.com\/og-image\.png">/);
+    assert.match(page.body, /"url": "https:\/\/cards\.example\.com\/"/);
+    assert.doesNotMatch(page.body, /bluff-table\.onrender\.com/, 'no stale origin left in the page');
+    assert.equal((await get('/robots.txt', proxied)).body.includes('Sitemap: https://cards.example.com/sitemap.xml'), true);
+    assert.equal((await get('/sitemap.xml', proxied)).body.includes('<loc>https://cards.example.com/</loc>'), true);
+
+    // An odd Host header cannot break the page or inject markup.
+    const odd = await get('/', { host: 'evil"><script>alert(1)</script>' });
+    assert.equal(odd.status, 200);
+    assert.doesNotMatch(odd.body, /<script>alert\(1\)<\/script>/);
+    assert.match(odd.body, /<link rel="canonical" href="https:\/\/bluff-table\.onrender\.com\/">/);
+  } finally {
+    await env.close();
+  }
+});
+
+test('PUBLIC_URL forces the canonical origin (for a fixed domain in front of the host)', async () => {
+  const env = await boot({ publicOrigin: 'https://play.example.org/' });
+  try {
+    const html = await (await fetch(`${env.url}/`)).text();
+    assert.match(html, /<link rel="canonical" href="https:\/\/play\.example\.org\/">/);
+    assert.match(html, /<meta property="og:image" content="https:\/\/play\.example\.org\/og-image\.png">/);
+    assert.match(await (await fetch(`${env.url}/robots.txt`)).text(), /Sitemap: https:\/\/play\.example\.org\/sitemap\.xml/);
+    assert.match(await (await fetch(`${env.url}/sitemap.xml`)).text(), /<loc>https:\/\/play\.example\.org\/<\/loc>/);
+    assert.equal(env.server.config.publicOrigin, 'https://play.example.org');
+  } finally {
+    await env.close();
+  }
+});
+
 test('a table seats at most four: host, joiners, bots — and only the host deals', async () => {
   const env = await boot();
   try {
@@ -401,6 +512,56 @@ test('two players: emptying your hand forces the next player to call LIAR (play 
     assert.equal(reveal.rouletteCard, 'Blank');
     assert.equal(reveal.eliminated, false);
     assert.equal(reveal.chambersLeft, 5);
+  } finally {
+    await env.close();
+  }
+});
+
+test('the reveal pause defaults to 20 s and is timed from the moment the result appears', async () => {
+  // The shipped default: no revealMs option, no BLUFF_REVEAL_MS override.
+  const saved = process.env.BLUFF_REVEAL_MS;
+  delete process.env.BLUFF_REVEAL_MS;
+  const plain = createBluffServer({ turnMs: 30000 });
+  try {
+    assert.equal(plain.config.revealMs, 20000);
+    assert.equal(require('../game').REVEAL_MS, 20000);
+  } finally {
+    await plain.close();
+    if (saved !== undefined) process.env.BLUFF_REVEAL_MS = saved;
+  }
+
+  // Same pause logic on a short clock: play → LIAR → result on screen → next deal
+  // only when the whole pause has elapsed. Covers a wrong call that costs a Blank.
+  const pause = 900;
+  const env = await boot({ revealMs: pause });
+  try {
+    const tab = await twoPlayerTable(env);
+    const { leaderId, nextId, ctx, leader, next, leaderP, nextP } = tab;
+    leaderP.hand = [{ id: 'truth', rank: ctx.game.tableType }, { id: 'extra', rank: ctx.game.tableType }];
+    nextP.revolver = ['Blank', 'Death', 'Blank', 'Blank', 'Blank', 'Blank']; // the wrong caller survives
+
+    assert.equal((await leader.emit('game:play', { indices: [0] })).ok, true);
+    await waitFor(() => next.last() && next.last().currentPlayerId === nextId, { label: 'next turn' });
+    assert.equal((await next.emit('game:call', {})).ok, true);
+    const st = await waitFor(() => next.last().phase === 'reveal' && next.last().reveal, { label: 'reveal' });
+    assert.equal(st.wasLie, false);
+    assert.equal(st.eliminated, false);
+    const revealAt = st.at;
+    assert.equal(next.last().revealMs, pause, 'clients get the configured pause for their countdown');
+
+    // Half-way through the pause the table is still showing the result.
+    await sleep(pause / 2);
+    assert.equal(ctx.game.phase, 'reveal', 'still revealing mid-pause');
+    assert.equal(next.last().phase, 'reveal');
+
+    const round2 = await waitFor(() => {
+      const s = next.last();
+      return s.phase === 'playing' && s.roundNumber === 2 ? s : null;
+    }, { label: 'round 2 dealt', timeout: 4000 });
+    const waited = Date.now() - revealAt;
+    assert.ok(waited >= pause - 20, `round 2 must wait the full pause (waited ${waited} ms of ${pause})`);
+    assert.ok(waited < pause + 900, `round 2 should follow promptly once the pause ends (waited ${waited} ms)`);
+    assert.equal(round2.currentPlayerId, leaderId, 'nobody was caught lying, so the round passes on from the player who faced the revolver');
   } finally {
     await env.close();
   }

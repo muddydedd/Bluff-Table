@@ -1,4 +1,3 @@
-
 // Bluff Table — 3D saloon scene. Everything is procedural: no external models,
 // images or audio files. The HUD is plain DOM layered above this canvas.
 import * as THREE from '/vendor/three/three.module.js';

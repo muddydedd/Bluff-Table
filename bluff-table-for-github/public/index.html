@@ -4,13 +4,111 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#120b08">
-  <meta name="description" content="Bluff Table — a 2-to-4 player game of nerve, luck and barefaced lies in a smoky back-room bar. One bullet, five blanks, zero trustworthy faces.">
-  <title>Bluff Table — 2 to 4 players, one bullet each, zero trustworthy faces</title>
+  <title>Bluff Table — Free Online Bluffing Card Game (Liar's Bar Style)</title>
+  <meta name="description" content="Play Bluff Table free in your browser: a 2–4 player Liar's Bar-style bluffing card game. Bluff with Kings, Queens and Aces, call LIAR, outlast the table. No download.">
+  <meta name="keywords" content="Bluff Table, bluffing card game, Liar's Bar online, liar's bar browser game, free multiplayer card game, play bluffing game with friends, online card game no download, Russian roulette card game, bluff card game 4 players">
+  <meta name="author" content="Bluff Table">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <link rel="canonical" href="https://bluff-table.onrender.com/">
+
+  <!-- Social previews (Discord, WhatsApp, X, Facebook, Slack…) -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Bluff Table">
+  <meta property="og:title" content="Bluff Table — Free Online Bluffing Card Game">
+  <meta property="og:description" content="A 2–4 player Liar's Bar-style bluffing game in your browser. Bluff with Kings, Queens and Aces, call LIAR, outlast the table. Free, no download.">
+  <meta property="og:url" content="https://bluff-table.onrender.com/">
+  <meta property="og:image" content="https://bluff-table.onrender.com/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Bluff Table — a smoky back-room bar with a green felt card table and three animal regulars.">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Bluff Table — Free Online Bluffing Card Game">
+  <meta name="twitter:description" content="A 2–4 player Liar's Bar-style bluffing game in your browser. Bluff, call LIAR, outlast the table. Free, no download.">
+  <meta name="twitter:image" content="https://bluff-table.onrender.com/og-image.png">
+
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2318100c'/%3E%3Cpath d='M10 40l5-22 11 11L32 12l6 17 11-11 5 22z' fill='%23f2b24a' stroke='%235a3210' stroke-width='3' stroke-linejoin='round'/%3E%3Crect x='10' y='42' width='44' height='10' rx='3' fill='%23f2b24a' stroke='%235a3210' stroke-width='3'/%3E%3C/svg%3E">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="manifest" href="site.webmanifest">
   <link rel="stylesheet" href="styles.css">
   <link rel="preload" href="fonts/rye.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/special-elite.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/bebas-neue.woff2" as="font" type="font/woff2" crossorigin>
+
+  <!-- Structured data: what the game is, who it is for, and its FAQ -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://bluff-table.onrender.com/#website",
+        "url": "https://bluff-table.onrender.com/",
+        "name": "Bluff Table",
+        "description": "A free 2–4 player Liar's Bar-style bluffing card game played in the browser.",
+        "inLanguage": "en",
+        "publisher": { "@id": "https://bluff-table.onrender.com/#org" }
+      },
+      {
+        "@type": "Organization",
+        "@id": "https://bluff-table.onrender.com/#org",
+        "name": "Bluff Table",
+        "url": "https://bluff-table.onrender.com/",
+        "logo": "https://bluff-table.onrender.com/apple-touch-icon.png"
+      },
+      {
+        "@type": ["VideoGame", "WebApplication"],
+        "@id": "https://bluff-table.onrender.com/#game",
+        "name": "Bluff Table",
+        "url": "https://bluff-table.onrender.com/",
+        "description": "Bluff Table is a free multiplayer bluffing card game for 2–4 players. Each round a table card sets the rank; play 1–3 cards face down as that rank or call LIAR on the player before you. Whoever is caught lying faces a six-chamber revolver with one bullet and five blanks. Last player standing wins.",
+        "image": "https://bluff-table.onrender.com/og-image.png",
+        "genre": ["Card game", "Bluffing game", "Party game", "Multiplayer browser game"],
+        "gamePlatform": ["Web browser", "Mobile browser", "Desktop browser"],
+        "playMode": "MultiPlayer",
+        "applicationCategory": "Game",
+        "applicationSubCategory": "Card game",
+        "operatingSystem": "Any modern web browser",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "numberOfPlayers": { "@type": "QuantitativeValue", "minValue": 2, "maxValue": 4 },
+        "inLanguage": "en",
+        "publisher": { "@id": "https://bluff-table.onrender.com/#org" }
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://bluff-table.onrender.com/#faq",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Is Bluff Table free to play?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes. Bluff Table is free and runs in any modern browser on a phone or computer. There is no download, no sign-up and no payment." }
+          },
+          {
+            "@type": "Question",
+            "name": "How many players can play Bluff Table?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Two to four. Open a private room and share the four-letter code with friends, or use quick match to be seated with strangers — any empty chairs are filled by bots after a short wait." }
+          },
+          {
+            "@type": "Question",
+            "name": "How do you play Bluff Table?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Each round a table card sets the rank to claim: King, Queen or Ace. On your turn play one to three cards face down claiming they match, or call LIAR on the previous play. A called play is flipped: any card that is not the table rank or a Joker means the accused was lying and takes the revolver; if the play was true, the caller does." }
+          },
+          {
+            "@type": "Question",
+            "name": "What happens when you lose a round of Bluff Table?",
+            "acceptedAnswer": { "@type": "Answer", "text": "The player who was caught lying — or the caller, if the play was true — faces a six-chamber revolver with one Death and five Blanks. A Blank is discarded and they survive; Death eliminates them. Players who are out watch the rest of the game from above the table until one player remains." }
+          },
+          {
+            "@type": "Question",
+            "name": "How long does a game of Bluff Table take?",
+            "acceptedAnswer": { "@type": "Answer", "text": "A full game usually takes ten to twenty minutes. Each turn lasts 30 seconds, and after every LIAR result the table pauses for 20 seconds before the next round is dealt." }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
 </head>
 <body>
 <div id="app">
@@ -91,7 +189,7 @@
         <div class="caught-hearts" id="caughtChambers" aria-hidden="true"></div>
         <div class="caught-lifelines-text" id="caughtLifelines"></div>
       </div>
-      <div class="caught-next" id="caughtNext">Next round in 5…</div>
+      <div class="caught-next" id="caughtNext">Next round in 20…</div>
     </div>
   </section>
 
@@ -135,6 +233,37 @@
       <p class="fineprint">Private rooms seat two to four players and only fill with bots if the host seats them. Works on phones and computers.</p>
     </div>
     <footer class="start-foot">2–4 PLAYERS · 20 CARDS · 6 CHAMBERS, 1 BULLET · 30s TURNS · ORIGINAL CHARACTERS &amp; BAR</footer>
+
+    <!-- Real, readable copy under the landing card: good for visitors and for search engines. -->
+    <details id="about" class="about-card">
+      <summary>What is Bluff Table? · How to play · FAQ</summary>
+      <div class="about-body">
+        <h2>Bluff Table — a free online bluffing card game</h2>
+        <p>Bluff Table is a free multiplayer bluffing card game you play right in your browser, on a phone or a computer — no download, no sign-up, no account. Two to four players pull up a chair at a back-room bar table with twenty cards: six Kings, six Queens, six Aces and two Jokers. Every round a table card sets the rank to claim. Play one to three cards face down and say they match, or call <b>LIAR</b> on the player before you. Whoever is caught lying faces a six-chamber revolver loaded with one bullet and five blanks. Last player standing wins.</p>
+
+        <h3>How to play Bluff Table</h3>
+        <ol>
+          <li><b>Take a seat.</b> Type a name, pick one of the eight regulars, then open a private room and share the four-letter code with friends — or hit quick match to sit down with strangers. Empty chairs fill with bots after a short wait.</li>
+          <li><b>Play or call.</b> On your turn, play 1–3 cards face down as the round's table type (Jokers count as any rank), or call LIAR on the previous play. The first play of a round can't be called.</li>
+          <li><b>The call flips the cards.</b> If any card is neither the table type nor a Joker, the accused was lying and takes the revolver. If the play was true, the caller does.</li>
+          <li><b>Blanks and bullets.</b> A blank lets you off and is discarded; Death puts you out of the game. Players who are out keep watching from above the table until someone is left standing.</li>
+        </ol>
+
+        <h3>Bluff Table FAQ</h3>
+        <dl class="about-faq">
+          <dt>Is Bluff Table free to play?</dt>
+          <dd>Yes. Bluff Table is free and runs in any modern browser on a phone or computer. There is no download, no sign-up and no payment.</dd>
+          <dt>How many players can play Bluff Table?</dt>
+          <dd>Two to four. Open a private room and share the four-letter code with friends, or use quick match to be seated with strangers — any empty chairs are filled by bots after a short wait.</dd>
+          <dt>How do you play Bluff Table?</dt>
+          <dd>Each round a table card sets the rank to claim: King, Queen or Ace. On your turn play one to three cards face down claiming they match, or call LIAR on the previous play. A called play is flipped: any card that is not the table rank or a Joker means the accused was lying and takes the revolver; if the play was true, the caller does.</dd>
+          <dt>What happens when you lose a round of Bluff Table?</dt>
+          <dd>The player who was caught lying — or the caller, if the play was true — faces a six-chamber revolver with one Death and five Blanks. A Blank is discarded and they survive; Death eliminates them. Players who are out watch the rest of the game from above the table until one player remains.</dd>
+          <dt>How long does a game of Bluff Table take?</dt>
+          <dd>A full game usually takes ten to twenty minutes. Each turn lasts 30 seconds, and after every LIAR result the table pauses for 20 seconds before the next round is dealt.</dd>
+        </dl>
+      </div>
+    </details>
   </section>
 
   <!-- ========================================================= QUICK MATCH -->

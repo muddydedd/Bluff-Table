@@ -40,7 +40,7 @@ Whatever host you choose, the settings are the same:
 - **Plan:** always-on. Free tiers that sleep when idle disconnect players and lose open rooms.
 - **HTTPS:** on, with WebSocket upgrades forwarded for `/socket.io/`. Most container hosts do this
   automatically for a web service.
-- **Environment (optional):** `BLUFF_TURN_MS=30000`, `BLUFF_REVEAL_MS=5000`,
+- **Environment (optional):** `BLUFF_TURN_MS=30000`, `BLUFF_REVEAL_MS=20000`,
   `BLUFF_QUICK_FILL_MS=12000`.
 
 A restart or redeploy wipes open tables; a rematch starts clean.

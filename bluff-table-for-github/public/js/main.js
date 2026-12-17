@@ -967,7 +967,7 @@ function updateClock() {
     targetPlaque.classList.toggle('urgent', remaining <= 10000);
     targetPlaque.classList.toggle('reveal-mode', false);
   } else if (state.phase === 'reveal' && state.reveal) {
-    const total = state.revealMs || 5000;
+    const total = state.revealMs || 20000;
     const remaining = Math.max(0, total - (now - state.reveal.at));
     const frac = Math.max(0, Math.min(1, remaining / total));
     timerFill.style.width = `${(frac * 100).toFixed(1)}%`;

@@ -1,5 +1,6 @@
 'use strict';
 
+const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
 const crypto = require('node:crypto');
@@ -17,6 +18,11 @@ const DROP_GRACE_MS = 60_000;
 const LOBBY_GRACE_MS = 60_000;
 const EMPTY_CLEANUP_MS = 90_000;
 const CHANNEL = (code) => `room:${code}`;
+// Canonical address written into public/index.html, robots.txt and sitemap.xml.
+// Those files ship with this default, and the server rewrites it to the address
+// the request actually arrived on (or PUBLIC_URL when set), so the SEO tags stay
+// correct if the game moves to another onrender subdomain or a custom domain.
+const DEFAULT_ORIGIN = 'https://bluff-table.onrender.com';
 
 function cleanName(raw) {
   if (typeof raw !== 'string') return '';
@@ -35,9 +41,13 @@ function createBluffServer(options = {}) {
     // Quick match ("play with strangers"): how long the seats stay open for more
     // humans before bots fill the empty chairs and the cards are dealt.
     quickFillMs: Number(options.quickFillMs) || Number(process.env.BLUFF_QUICK_FILL_MS) || 12_000,
+    // Public origin forced into canonical / Open Graph / sitemap URLs. Blank means
+    // "use the host the visitor asked for", which is right behind Render's proxy.
+    publicOrigin: String(options.publicOrigin || process.env.PUBLIC_URL || '').trim().replace(/\/+$/, ''),
   };
 
   const app = express();
+  app.set('trust proxy', 1);
   const httpServer = http.createServer(app);
   const io = new Server(httpServer, { serveClient: true });
   const rooms = new Map();
@@ -48,8 +58,33 @@ function createBluffServer(options = {}) {
 
   app.disable('x-powered-by');
   app.get('/healthz', (_req, res) => res.json({ ok: true, rooms: rooms.size, waiting: queue.length }));
+
+  // ---- page + crawler files, with the canonical origin matching the live address
+  const publicDir = path.join(__dirname, 'public');
+  const seoPages = {
+    index: fs.readFileSync(path.join(publicDir, 'index.html'), 'utf8'),
+    robots: fs.readFileSync(path.join(publicDir, 'robots.txt'), 'utf8'),
+    sitemap: fs.readFileSync(path.join(publicDir, 'sitemap.xml'), 'utf8'),
+  };
+  function originFor(req) {
+    if (config.publicOrigin) return config.publicOrigin;
+    const host = String(req.get('x-forwarded-host') || req.get('host') || '').split(',')[0].trim();
+    if (!/^[a-z0-9.\-]+(:\d+)?$/i.test(host)) return DEFAULT_ORIGIN;
+    const local = /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(host);
+    const proto = String(req.get('x-forwarded-proto') || '').split(',')[0].trim() || (local ? 'http' : (req.protocol || 'https'));
+    return `${proto === 'http' ? 'http' : 'https'}://${host}`;
+  }
+  function sendSeo(res, req, type, template) {
+    const origin = originFor(req);
+    res.type(type).set('Cache-Control', 'no-cache');
+    res.send(origin === DEFAULT_ORIGIN ? template : template.split(DEFAULT_ORIGIN).join(origin));
+  }
+  app.get(['/', '/index.html'], (req, res) => sendSeo(res, req, 'html', seoPages.index));
+  app.get('/robots.txt', (req, res) => sendSeo(res, req, 'text/plain', seoPages.robots));
+  app.get('/sitemap.xml', (req, res) => sendSeo(res, req, 'application/xml', seoPages.sitemap));
+
   app.use('/vendor/three', express.static(path.join(__dirname, 'node_modules', 'three', 'build')));
-  app.use(express.static(path.join(__dirname, 'public')));
+  app.use(express.static(publicDir));
 
   // ------------------------------------------------------------------ helpers
 

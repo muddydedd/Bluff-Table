@@ -1,0 +1,12 @@
+{
+  "name": "Bluff Table",
+  "short_name": "Bluff Table",
+  "description": "A free 2–4 player Liar's Bar-style bluffing card game in your browser.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#120b08",
+  "theme_color": "#120b08",
+  "icons": [
+    { "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any" }
+  ]
+}

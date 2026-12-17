@@ -22,8 +22,10 @@ npm start            # http://localhost:3000
 
 - `PORT` / `HOST` — where to listen (defaults `3000` / `0.0.0.0`).
 - `BLUFF_TURN_MS` — turn timer, default `30000`.
-- `BLUFF_REVEAL_MS` — how long the reveal (banner / verdict screen) stays up before the next deal, default `5000`.
+- `BLUFF_REVEAL_MS` — total pause after any LIAR result (banner / verdict screen) before the next deal, default `20000`.
 - `BLUFF_QUICK_FILL_MS` — how long quick match waits for more humans before bots fill empty chairs, default `12000`.
+- `PUBLIC_URL` — optional fixed public origin for the canonical / social / sitemap tags; blank means
+  "use the host the visitor asked for".
 - `npm run dev` — same, restarting on file changes.
 - `npm test` — engine unit tests, bot simulations, Socket.IO integration tests, and quick-match
   queue tests.
@@ -62,12 +64,50 @@ What the host has to provide:
 - **Graceful stop.** `SIGTERM`/`SIGINT` closes the listening socket and open connections within a
   few seconds, so container restarts don't hang.
 - **Optional tuning** via environment: `BLUFF_TURN_MS` (default 30000), `BLUFF_REVEAL_MS`
-  (5000), `BLUFF_QUICK_FILL_MS` (12000), `HOST` (0.0.0.0), `PORT` (3000).
+  (20000), `BLUFF_QUICK_FILL_MS` (12000), `HOST` (0.0.0.0), `PORT` (3000).
 
 The image runs as the unprivileged `node` user, installs only production dependencies, and copies
 only `server.js`, `game.js`, `bots.js`, `public/` and `node_modules`. Nothing in the code depends on
 localhost or on a particular host, and there is no database, account system or external service to
 configure.
+
+### Search engines, social previews and getting found
+
+The page ships with everything a crawler reads on arrival:
+
+| File | What it is for |
+| --- | --- |
+| `public/index.html` `<head>` | Keyword-led title and description, canonical URL, Open Graph + Twitter card tags, JSON-LD structured data (`WebSite`, `Organization`, `VideoGame`/`WebApplication`, `FAQPage`) |
+| `public/index.html` `#about` | A real, readable *What is Bluff Table? · How to play · FAQ* panel under the landing card (expandable; the same text as the FAQ structured data) |
+| `public/robots.txt` | Lets every crawler in and points to the sitemap |
+| `public/sitemap.xml` | The single public URL, with `lastmod` |
+| `public/og-image.png` | 1200×630 preview image for Discord, WhatsApp, X, Facebook, Slack, iMessage |
+| `public/apple-touch-icon.png`, `public/site.webmanifest` | Home-screen icon, name and theme colour when installed to a phone |
+
+`node tools/seo-assets.mjs http://localhost:3000` regenerates `og-image.png` and the icon from the
+running page after a visual redesign.
+
+**The canonical address is never hard-coded to one domain.** `index.html`, `robots.txt` and
+`sitemap.xml` ship with `https://bluff-table.onrender.com` as a placeholder, and `server.js` swaps it
+for the address each request actually arrived on (honouring `X-Forwarded-Host` / `X-Forwarded-Proto`
+from Render's proxy). So the tags are right on any `*.onrender.com` address or custom domain without
+editing files. To pin one domain regardless of how it is reached, set `PUBLIC_URL`
+(e.g. `PUBLIC_URL=https://play.example.com`).
+
+**The part only you can do after deploying** (editing files is not enough to rank):
+
+1. **Google Search Console** — add `https://bluff-table.onrender.com/` as a URL-prefix property
+   (verify with the HTML tag it gives you, pasted into `<head>`), then *Sitemaps → submit*
+   `sitemap.xml` and use *URL inspection → Request indexing* for the home page.
+2. **Bing Webmaster Tools** — add the same URL (you can import from Search Console), submit
+   `sitemap.xml`; Bing also powers DuckDuckGo, Yahoo and Copilot search.
+3. **Get a few real links** — share the link on the GitHub repo's *About → Website* field, in the
+   README, on Discord servers, Reddit, itch.io as an external-play link, or anywhere people look
+   for browser card games. Inbound links and mentions are the strongest ranking signal there is;
+   no on-page tweak replaces them.
+4. **Be patient** — a brand-new site typically takes days to weeks before it appears for its own
+   name and longer for general terms like "bluffing card game". Ranking *first* for a popular
+   term is never guaranteed and mostly depends on links, freshness and engagement.
 
 Once it is reachable at a public URL, friends open that URL, pick a name and use *Open a room* /
 *Join a room* with the 4-letter code (or `?room=CODE` link), and strangers click *Find me a table*:
@@ -139,7 +179,7 @@ synthesised with WebAudio and can be muted from the top bar.
 
 | Area | State |
 | --- | --- |
-| Rules engine (`game.js`), bots (`bots.js`), authoritative server (`server.js`) | Working; covered by `tests/game.test.js` (40 tests, incl. 72 simulated bot games at 2, 3 and 4 players), `tests/server.test.js` (18 Socket.IO tests over a real port, incl. quick match + private rooms) and `tests/quickmatch.test.js` (3 tests: nine strangers split 4+4 and the odd one out gets bots, a leaver frees a chair, duplicate names are made unique) — 61 total |
+| Rules engine (`game.js`), bots (`bots.js`), authoritative server (`server.js`) | Working; covered by `tests/game.test.js` (40 tests, incl. 72 simulated bot games at 2, 3 and 4 players), `tests/server.test.js` (22 Socket.IO tests over a real port, incl. quick match + private rooms, the 20 s reveal pause, the SEO assets, and canonical URLs following the public address) and `tests/quickmatch.test.js` (3 tests: nine strangers split 4+4 and the odd one out gets bots, a leaver frees a chair, duplicate names are made unique) — 65 total |
 | Hosting | `Dockerfile` + `compose.yaml`; `/healthz` probe; graceful `SIGTERM` shutdown. Verified by running the server from a production-deps-only copy (`npm ci --omit=dev`) and playing a private room and a quick match through real browsers against it |
 | Two entry modes | Quick match with strangers (shared queue, bots fill empty chairs after the fill window) and private rooms via 4-letter code, 2–4 seats |
 | 3D bar, characters, table, cards, hand, reveal animation (`public/js/scene.js`, `characters.js`, `textures.js`, `emblems.js`) | Working, fully procedural, no external art; eliminated players slump in their chairs and empty chairs stay empty in 2–3 player games |
@@ -228,7 +268,12 @@ tests/
   quickmatch.test.js  quick-match grouping under load (nine strangers, leavers, duplicate names)
 Dockerfile            production image (node:22-alpine, production deps only, health check, non-root)
 compose.yaml          one-service compose file with the tunable env vars
+render.yaml           Render blueprint (Docker web service, free plan, /healthz, single instance)
 .dockerignore         keeps node_modules, tests, tools and screenshots out of the image
+public/robots.txt     crawler permissions + sitemap pointer
+public/sitemap.xml    public URL list for search engines
+public/og-image.png   1200×630 social preview card (regenerate with tools/seo-assets.mjs)
+public/apple-touch-icon.png, public/site.webmanifest   home-screen icon + web app manifest
 tools/                headless capture + DevTools-protocol helper used for screenshots & browser e2e
 artifacts/            prototype screenshots
 ```

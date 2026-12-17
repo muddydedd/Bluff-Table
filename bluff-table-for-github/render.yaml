@@ -1,0 +1,19 @@
+# Render Blueprint — connect this repo with "New + → Blueprint" and Render sets
+# the service up from these values. One instance only: rooms live in memory.
+services:
+  - type: web
+    name: bluff-table
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: BLUFF_TURN_MS
+        value: "30000"
+      - key: BLUFF_REVEAL_MS
+        value: "20000"
+      - key: BLUFF_QUICK_FILL_MS
+        value: "12000"
